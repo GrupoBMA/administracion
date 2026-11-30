@@ -142,3 +142,13 @@ test('folio corto: lo de después de la clave', () => {
   assert.strictEqual(L.folioCorto('atv110-057'), 'atv110-057');
   assert.strictEqual(L.folioCorto(''), '');
 });
+
+test('categoría comercial: el modelo se deja como viene y la familia se acomoda', () => {
+  const p = L.producto({nombre: 'X (AZUL)', categoria: 'SUNL / MINI ATV / Con encendido eléctrico'});
+  assert.strictEqual(p.familia, 'Mini ATV');
+  assert.strictEqual(p.variante, 'Con encendido eléctrico');
+  assert.strictEqual(p.titulo, 'Mini ATV Con encendido eléctrico');
+  assert.strictEqual(L.producto({nombre: 'X', categoria: 'SUNL / ATV / 125 Spider'}).variante, '125 Spider');
+  assert.strictEqual(L.figura('Racer', ''), 'utv');
+  assert.strictEqual(L.figura('Eléctricos', ''), 'patin');
+});

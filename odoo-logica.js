@@ -31,10 +31,13 @@
       return {titulo: 'Pasto ' + capital(sub ? sub[1] : nombre) + (ancho ? ' · ' + ancho + ' m' : ''), color: '', empresa: 'Pastito', codigo: p.codigo || ''};
     }
     var siglas = function (s) { return s.replace(/\b(Atv|Utv)\b/g, function (x) { return x.toUpperCase(); }); };
-    tipo = siglas(tipo ? capital(tipo) : capital(nombre.replace(/\([^()]*\)\s*$/, '').split(/\s+NUEV[OA]\b/i)[0]));
-    // familia: "ATV" (todas las ATV juntas); variante: lo que la distingue dentro ("125 cc", "Eléctrica")
-    var familia = partes.length > 1 ? siglas(capital(partes[1])) : tipo;
-    var variante = partes.length > 2 ? siglas(capital(partes.slice(2).join(' '))) : '';
+    // Desde el 30-nov-2026 la categoría es la comercial ("SUNL / MINI ATV / Con encendido eléctrico", tabla
+    // bma.catalogo_comercial): lo que ya trae minúsculas se deja como viene; lo que viene en mayúsculas se acomoda
+    var tal = function (x) { return /[a-záéíóúñ]/.test(x) ? x : siglas(capital(x)); };
+    tipo = tipo ? partes.slice(1).map(tal).join(' ') : siglas(capital(nombre.replace(/\([^()]*\)\s*$/, '').split(/\s+NUEV[OA]\b/i)[0]));
+    // familia: "ATV" (todas las ATV juntas); variante: el modelo dentro ("125 Spider", "Eléctrica")
+    var familia = partes.length > 1 ? tal(partes[1]) : tipo;
+    var variante = partes.length > 2 ? partes.slice(2).map(tal).join(' ') : '';
     return {titulo: tipo, color: color, empresa: capital(empresa), codigo: p.codigo || '', familia: familia, variante: variante};
   }
   // Nombre del modelo dentro del nombre de Odoo: lo que va después de la última coma y antes del color,
@@ -53,8 +56,8 @@
 
   // Qué dibujo le toca a un producto: por su familia o, si no hay categoría, por palabras del nombre
   var FIGURAS = [
-    ['mototaxi', /mototaxi/], ['motocarro', /motocarro/], ['utv', /\butv\b|razer|side ?by/], ['gokart', /go ?kart/],
-    ['atv', /\batv\b|cuatrimoto/], ['patin', /patin|scooter/], ['bici', /bici/], ['silla', /silla/],
+    ['mototaxi', /mototaxi/], ['motocarro', /motocarro/], ['utv', /\butv\b|razer|racer|side ?by/], ['gokart', /go ?kart/],
+    ['atv', /\batv\b|cuatrimoto/], ['patin', /patin|scooter|electricos/], ['bici', /bici/], ['silla', /silla/],
     ['montacargas', /montacarga|maquinaria/], ['chasis', /chasis|manufactura|plataforma/], ['padel', /padel/],
     ['cross', /cross|motocicleta|\bmoto\b/]
   ];

@@ -1,7 +1,8 @@
 /* Círculo de la cuenta, como el de Google (pedido del usuario, 30-nov-2026; igual en Logística y Administración).
    Junto al logo va un círculo con la inicial de la cuenta; al picarlo se abre una tarjeta con el nombre, qué tipo de
    cuenta es y "Cerrar sesión". Reemplaza al botón "Salir". Si se cambia, copiar este archivo igual en las dos apps.
-   Uso: Cuenta.poner(contenedor, {nombre, detalle, salir}) · Cuenta.quitar() */
+   Uso: Cuenta.poner(contenedor, {nombre, detalle, salir, opciones}) · Cuenta.quitar()
+   opciones (30-nov-2026, para "Ver como"): [{texto, accion}], botones arriba de "Cerrar sesión". */
 (function(){
   var COLORES = ['#3b6fd8', '#2f9b74', '#c2642c', '#8a5cc7', '#c0477a', '#4b8a9e'];
   var css = '' +
@@ -18,7 +19,12 @@
     '.cta-pop small{display:block;margin-top:2px;font-size:13px;color:var(--muted,var(--text2,#777))}' +
     '.cta-pop .cta-salir{width:100%;margin-top:16px;height:42px;border:0;border-radius:12px;background:var(--raised,var(--surface2,#efefef));color:var(--text,#111);font:inherit;font-size:15px;font-weight:500;cursor:pointer}' +
     '@media (hover:hover){.cta-pop .cta-salir:hover{background:var(--active,var(--surface2,#e6e6e6))}}' +
-    '.cta-pop .cta-salir:active{transform:scale(.98)}';
+    '.cta-pop .cta-salir:active{transform:scale(.98)}' +
+    '.cta-pop .cta-ops{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border,rgba(0,0,0,.08))}' +
+    '.cta-pop .cta-ops small{margin:0 0 2px;text-align:left}' +
+    '.cta-pop .cta-op{width:100%;height:40px;border:0;border-radius:12px;background:transparent;color:var(--text,#111);font:inherit;font-size:15px;text-align:left;padding:0 12px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--border,rgba(0,0,0,.1))}' +
+    '@media (hover:hover){.cta-pop .cta-op:hover{background:var(--raised,var(--surface2,#efefef))}}' +
+    '.cta-pop .cta-ops + .cta-salir{margin-top:10px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var btn = null, pop = null;
@@ -49,11 +55,15 @@
     pop = document.createElement('div');
     pop.className = 'cta-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Tu cuenta');
     pop.innerHTML = '<div class="cta-grande" style="background:' + c + '">' + esc(ini) + '</div><b>' + esc(o.nombre) + '</b>' +
-      (o.detalle ? '<small>' + esc(o.detalle) + '</small>' : '') + '<button type="button" class="cta-salir">Cerrar sesión</button>';
+      (o.detalle ? '<small>' + esc(o.detalle) + '</small>' : '') +
+      (o.opciones && o.opciones.length ? '<div class="cta-ops">' + (o.opcionesTitulo ? '<small>' + esc(o.opcionesTitulo) + '</small>' : '') +
+        o.opciones.map(function(x, i){ return '<button type="button" class="cta-op" data-op="' + i + '">' + esc(x.texto) + '</button>' }).join('') + '</div>' : '') +
+      '<button type="button" class="cta-salir">Cerrar sesión</button>';
     contenedor.appendChild(btn); document.body.appendChild(pop);
     btn.addEventListener('click', function(e){ e.stopPropagation(); if(pop.hidden) abrir(); else cerrar() });
     pop.addEventListener('click', function(e){ e.stopPropagation() });
     pop.querySelector('.cta-salir').addEventListener('click', function(){ cerrar(); if(o.salir) o.salir() });
+    pop.querySelectorAll('.cta-op').forEach(function(b){ b.addEventListener('click', function(){ cerrar(); var x = o.opciones[+b.dataset.op]; if(x && x.accion) x.accion() }) });
   }
   document.addEventListener('click', cerrar);
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && pop && !pop.hidden){ cerrar(); btn.focus() } });

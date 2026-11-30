@@ -21,7 +21,11 @@
     '@media (hover:hover){.cta-pop .cta-salir:hover{background:var(--active,var(--surface2,#e6e6e6))}}' +
     '.cta-pop .cta-salir:active{transform:scale(.98)}' +
     '.cta-pop .cta-ops{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border,rgba(0,0,0,.08))}' +
-    '.cta-pop .cta-ops small{margin:0 0 2px;text-align:left}' +
+    '.cta-pop .cta-abrir{display:flex;align-items:center;justify-content:space-between;width:100%;height:42px;padding:0 12px;border:0;border-radius:12px;background:var(--raised,var(--surface2,#efefef));color:var(--text,#111);font:inherit;font-size:15px;font-weight:500;cursor:pointer}' +
+    '.cta-pop .cta-abrir svg{transition:transform .15s ease}' +
+    '.cta-pop .cta-abrir[aria-expanded="true"] svg{transform:rotate(180deg)}' +
+    '.cta-pop .cta-lista{display:flex;flex-direction:column;gap:6px;padding:4px 0 0 10px}' +
+    '.cta-pop .cta-lista[hidden]{display:none}' +
     '.cta-pop .cta-op{width:100%;height:40px;border:0;border-radius:12px;background:transparent;color:var(--text,#111);font:inherit;font-size:15px;text-align:left;padding:0 12px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--border,rgba(0,0,0,.1))}' +
     '@media (hover:hover){.cta-pop .cta-op:hover{background:var(--raised,var(--surface2,#efefef))}}' +
     '.cta-pop .cta-ops + .cta-salir{margin-top:10px}';
@@ -40,6 +44,8 @@
     var r = btn.getBoundingClientRect(), w = 260;
     pop.style.top = (r.bottom + 8) + 'px';
     pop.style.left = Math.max(12, Math.min(r.left, innerWidth - w - 12)) + 'px';
+    var ab = pop.querySelector('.cta-abrir'); // cada vez que se abre, las opciones empiezan plegadas
+    if(ab){ ab.setAttribute('aria-expanded', 'false'); pop.querySelector('.cta-lista').hidden = true }
     pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
     pop.querySelector('.cta-salir').focus();
   }
@@ -56,13 +62,21 @@
     pop.className = 'cta-pop'; pop.hidden = true; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Tu cuenta');
     pop.innerHTML = '<div class="cta-grande" style="background:' + c + '">' + esc(ini) + '</div><b>' + esc(o.nombre) + '</b>' +
       (o.detalle ? '<small>' + esc(o.detalle) + '</small>' : '') +
-      (o.opciones && o.opciones.length ? '<div class="cta-ops">' + (o.opcionesTitulo ? '<small>' + esc(o.opcionesTitulo) + '</small>' : '') +
-        o.opciones.map(function(x, i){ return '<button type="button" class="cta-op" data-op="' + i + '">' + esc(x.texto) + '</button>' }).join('') + '</div>' : '') +
+      // Con título, las opciones se esconden detrás de un botón que las despliega (pedido del usuario, 30-nov-2026)
+      (o.opciones && o.opciones.length ? '<div class="cta-ops">' +
+        (o.opcionesTitulo ? '<button type="button" class="cta-abrir" aria-expanded="false">' + esc(o.opcionesTitulo) +
+          '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 5.5 3.5 3.5 3.5-3.5"/></svg></button>' : '') +
+        '<div class="cta-lista"' + (o.opcionesTitulo ? ' hidden' : '') + '>' +
+        o.opciones.map(function(x, i){ return '<button type="button" class="cta-op" data-op="' + i + '">' + esc(x.texto) + '</button>' }).join('') + '</div></div>' : '') +
       '<button type="button" class="cta-salir">Cerrar sesión</button>';
     contenedor.appendChild(btn); document.body.appendChild(pop);
     btn.addEventListener('click', function(e){ e.stopPropagation(); if(pop.hidden) abrir(); else cerrar() });
     pop.addEventListener('click', function(e){ e.stopPropagation() });
     pop.querySelector('.cta-salir').addEventListener('click', function(){ cerrar(); if(o.salir) o.salir() });
+    var abrirOps = pop.querySelector('.cta-abrir');
+    if(abrirOps) abrirOps.addEventListener('click', function(){
+      var l = pop.querySelector('.cta-lista'), si = l.hidden; l.hidden = !si; abrirOps.setAttribute('aria-expanded', si);
+    });
     pop.querySelectorAll('.cta-op').forEach(function(b){ b.addEventListener('click', function(){ cerrar(); var x = o.opciones[+b.dataset.op]; if(x && x.accion) x.accion() }) });
   }
   document.addEventListener('click', cerrar);

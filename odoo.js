@@ -535,8 +535,13 @@
       '<div class="od-fcab">' + imagen(F.fig, 'od-sil-cab') + '<h2>' + esc(F.nombre) + '</h2><span class="num">' + num(F.n) + '</span></div>';
     h += '<div id="od-lista">' + (F.ordenV.length > 1 ? '<div class="od-modelos">' + F.ordenV.map(function (k) {
       var ab = !!abiertos[k];
+      // Debajo del nombre, un puntito por cada color que hay (para que el renglón diga algo sin abrirlo)
+      var cols = F.vars[k].lista.filter(function (x) { return x.n > 0; }), MAX = 8;
+      var pts = cols.slice(0, MAX).map(function (x) { return muestra(x.p.color); }).join('') +
+        (cols.length > MAX ? '<small>+' + (cols.length - MAX) + '</small>' : '');
       return '<div class="od-modelo' + (ab ? ' abierto' : '') + '"><button type="button" class="od-modelo-cab" aria-expanded="' + ab + '" data-var="' + esc(k) + '">' +
-        '<span class="od-modelo-nom">' + esc(k || 'Otros') + '</span><span class="num">' + num(F.vars[k].n) + '</span>' + ico('flecha') + '</button>' +
+        '<span class="od-modelo-txt"><span class="od-modelo-nom">' + esc(k || 'Otros') + '</span>' + (pts ? '<span class="od-modelo-pts">' + pts + '</span>' : '') + '</span>' +
+        '<span class="num">' + num(F.vars[k].n) + '</span>' + ico('flecha') + '</button>' +
         (ab ? colores(F.vars[k]) : '') + '</div>';
     }).join('') + '</div>' : colores(F.vars[F.ordenV[0]])) + '</div>';
     cont().innerHTML = h;

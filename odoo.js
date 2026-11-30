@@ -537,8 +537,8 @@
     h += '<div id="od-lista" class="od-desliza">' + (F.ordenV.length > 1 ? '<div class="od-modelos">' + F.ordenV.map(function (k) {
       var ab = !!abiertos[k];
       return '<div class="od-modelo' + (ab ? ' abierto' : '') + '"><button type="button" class="od-modelo-cab" aria-expanded="' + ab + '" data-var="' + esc(k) + '">' +
-        '<span class="od-modelo-nom">' + esc(k || 'Otros') + '</span>' +
-        '<span class="num">' + num(F.vars[k].n) + '</span>' + ico('flecha') + '</button>' +
+        // La cantidad va primero, antes del nombre (idea del usuario, 30-nov-2026)
+        '<span class="num">' + num(F.vars[k].n) + '</span><span class="od-modelo-nom">' + esc(k || 'Otros') + '</span>' + ico('flecha') + '</button>' +
         (ab ? colores(F.vars[k]) : '') + '</div>';
     }).join('') + '</div>' : colores(F.vars[F.ordenV[0]])) + '</div>';
     var antes = $('od-lista') && $('od-lista').classList.contains('od-desliza') ? $('od-lista').scrollTop : 0;

@@ -417,12 +417,12 @@ mark{background:var(--acento-bg);color:var(--acento);border-radius:4px;padding:0
    angosta con rayitas entre renglones (sin puntitos de color: distraían). Al picar uno se abren sus colores. */
 .od-modelos{max-width:560px;background:var(--surface);border-radius:18px;overflow:hidden}
 .od-modelo + .od-modelo{border-top:1px solid var(--border)}
-.od-modelo-cab{display:grid;grid-template-columns:minmax(0,1fr) auto 18px;align-items:center;gap:12px;width:100%;min-height:58px;border:0;background:none;
+.od-modelo-cab{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:12px;width:100%;min-height:58px;border:0;background:none;
   padding:11px 16px;text-align:left;color:var(--text);transition:background-color .12s}
 @media(hover:hover){.od-modelo-cab:hover{background:var(--surface2)}}
 .od-modelo.abierto .od-modelo-cab{background:var(--surface2)}
 .od-modelo-nom{font-size:16px;font-weight:600;line-height:20px}
-.od-modelo-cab .num{font-size:17px;font-weight:700}
+.od-modelo-cab .num{font-size:17px;font-weight:700;text-align:right} /* cantidad primero, alineada a la derecha para que los nombres empiecen parejo */
 .od-modelo-cab>.od-ic{width:18px;height:18px;color:var(--text3);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .od-modelo.abierto .od-modelo-cab>.od-ic{transform:rotate(90deg)}
 .od-modelo .od-colores{border-top:1px solid var(--border);border-radius:0;max-width:none;background:var(--surface)}

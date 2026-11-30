@@ -497,8 +497,10 @@
       var p = L.producto(e), n = Number(e.cantidad), f = p.familia;
       if (!fams[f]) { fams[f] = {nombre: f, n: 0, fig: L.figura(f, e.nombre), vars: {}, ordenV: []}; orden.push(f); }
       var F = fams[f], v = p.variante; F.n += n;
-      if (!F.vars[v]) { F.vars[v] = {nombre: v, n: 0, prods: {}, lista: []}; F.ordenV.push(v); }
+      if (!F.vars[v]) { F.vars[v] = {nombre: v, n: 0, prods: {}, lista: [], orden: 9999}; F.ordenV.push(v); }
       var V = F.vars[v]; V.n += n;
+      // Orden del catálogo comercial (bma.catalogo_comercial.posicion): "125 sin reversa" antes que "125 con reversa"
+      if (e.orden != null && e.orden < V.orden) V.orden = e.orden;
       if (!V.prods[e.producto_id]) { V.prods[e.producto_id] = {id: e.producto_id, p: p, filas: [], n: 0}; V.lista.push(V.prods[e.producto_id]); }
       V.prods[e.producto_id].filas.push(e); V.prods[e.producto_id].n += n;
     });
@@ -506,7 +508,7 @@
     orden.sort(function (a, b) { return fams[b].n - fams[a].n || a.localeCompare(b); });
     orden.forEach(function (f) {
       var F = fams[f];
-      F.ordenV.sort(function (a, b) { return cc(a) - cc(b) || a.localeCompare(b); });
+      F.ordenV.sort(function (a, b) { return F.vars[a].orden - F.vars[b].orden || cc(a) - cc(b) || a.localeCompare(b); });
       F.ordenV.forEach(function (v) { F.vars[v].lista.sort(function (a, b) { return b.n - a.n || (a.p.color || a.p.titulo).localeCompare(b.p.color || b.p.titulo); }); });
     });
     return {fams: fams, orden: orden};
@@ -522,27 +524,26 @@
     }).join('') + '</div>';
   }
 
-  // Dentro de una familia: casillas por cilindrada (si hay más de una) y abajo los colores de la elegida;
-  // al picar un color, sus series en casillas con los últimos 5 y el semáforo de días.
+  // Dentro de una familia: un renglón por modelo (pedido del usuario, 30-nov-2026: las casillas ya eran muchas con el
+  // catálogo comercial); al picar un modelo se despliegan sus colores abajo, y al picar un color, sus series en casillas
+  // con los últimos 5 y el semáforo de días. Con un solo modelo, los colores salen directo.
   function familia(a, por) {
     var piezas = st.clase === 'otros' ? por.otros : por.vehiculos, g = agrupar(piezas), F = g.fams[st.fam];
     if (!F) { st.fam = null; return almacen(); }
-    var v = F.vars[st.vari[F.nombre]] ? st.vari[F.nombre] : F.ordenV[0];
+    var abiertos = st.vari[F.nombre] = st.vari[F.nombre] && typeof st.vari[F.nombre] === 'object' ? st.vari[F.nombre] : {};
     var h = '<div class="ficha-top"><button type="button" class="volver" id="od-volver">‹ ' + esc(L.nombreAlmacen(a.nombre)) + '</button></div>' +
       '<div class="od-fcab">' + imagen(F.fig, 'od-sil-cab') + '<h2>' + esc(F.nombre) + '</h2><span class="num">' + num(F.n) + '</span></div>';
-    if (F.ordenV.length > 1) h += '<div class="od-vars" id="od-vars">' + F.ordenV.map(function (k) {
-      var on = k === v;
-      return '<button type="button" class="od-vtile' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-var="' + esc(k) + '"><b>' + esc(k || 'Otros') + '</b>' +
-        '<span class="num">' + num(F.vars[k].n) + '</span></button>';
-    }).join('') + '</div>';
-    h += '<div id="od-lista">' + colores(F.vars[v]) + '</div>';
+    h += '<div id="od-lista">' + (F.ordenV.length > 1 ? '<div class="od-modelos">' + F.ordenV.map(function (k) {
+      var ab = !!abiertos[k];
+      return '<div class="od-modelo' + (ab ? ' abierto' : '') + '"><button type="button" class="od-modelo-cab" aria-expanded="' + ab + '" data-var="' + esc(k) + '">' +
+        '<span class="od-modelo-nom">' + esc(k || 'Otros') + '</span><span class="num">' + num(F.vars[k].n) + '</span>' + ico('flecha') + '</button>' +
+        (ab ? colores(F.vars[k]) : '') + '</div>';
+    }).join('') + '</div>' : colores(F.vars[F.ordenV[0]])) + '</div>';
     cont().innerHTML = h;
     $('od-volver').onclick = function () { history.back(); };
-    if ($('od-vars')) $('od-vars').onclick = function (e) {
-      var b = e.target.closest('[data-var]'); if (!b) return;
-      st.vari[F.nombre] = b.dataset.var; st.abiertos = {}; familia(a, por);
-    };
     $('od-lista').onclick = function (e) {
+      var b = e.target.closest('[data-var]');
+      if (b) { abiertos[b.dataset.var] = !abiertos[b.dataset.var]; familia(a, por); return; }
       var s = e.target.closest('[data-serie]');
       if (s) { var x = piezas.filter(function (y) { return y.lote === s.dataset.serie; })[0]; abrirSerie(s.dataset.serie, x ? L.producto(x) : null); return; }
       var m = e.target.closest('[data-prod]'); if (!m) return;

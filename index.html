@@ -62,9 +62,8 @@ body.sin-sesion .menu{display:none}
 .m-op.on .m-ico{background:var(--acento);color:var(--on-acento)}
 .m-op:active{transform:scale(.98)}
 @media(hover:hover){.m-op:not(.on):hover{background:var(--surface2);color:var(--text)}}
-.menu-pie{margin-top:auto;padding:14px 8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.menu-salir{border:0;background:var(--surface2);color:var(--text2);font-size:13px;font-weight:500;padding:7px 12px;border-radius:10px}
-@media(hover:hover){.menu-salir:hover{color:var(--text)}}
+/* Círculo de la cuenta (cuenta.js, 30-nov-2026): a la derecha de la marca; reemplaza a "Salir" */
+.marca .cta-btn{margin-left:auto}
 .drive-barra{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-bottom:16px}
 .leido{font-size:13px;color:var(--text2)}
 .icono{width:32px;height:32px;border:none;background:none;border-radius:8px;display:grid;place-items:center;color:var(--text2);transition:background .15s}
@@ -166,14 +165,12 @@ td.der,th.der{text-align:right}
 .entrar h2{margin-bottom:18px}
 body.sin-sesion main{display:none!important}
 body:not(.sin-sesion) .entrar{display:none}
-.quien{font-size:13px;color:var(--text2)}
 
 @media(max-width:1023px){
   body:not(.sin-sesion){padding-left:0}
   .menu{position:sticky;top:0;bottom:auto;width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 12px 0;overflow:visible;
     background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px)}
   .marca{flex:1;padding:0 4px 10px}
-  .menu-pie{margin:0;padding:0 0 10px}
   .menu-ops{order:3;flex-basis:100%;flex-direction:row;gap:4px;overflow-x:auto;margin:0 -12px;padding:0 12px 10px;scrollbar-width:none;overscroll-behavior-x:contain}
   .menu-ops::-webkit-scrollbar{display:none}
   .m-grupo{display:none}
@@ -182,7 +179,6 @@ body:not(.sin-sesion) .entrar{display:none}
   main{padding:20px 16px 96px}
 }
 @media(max-width:640px){
-  .menu-pie .quien{display:none}
   .detalle{grid-template-columns:1fr;gap:18px}
   .totales{gap:18px}
   th:nth-child(2),td:nth-child(2){display:none}
@@ -195,7 +191,6 @@ body:not(.sin-sesion) .entrar{display:none}
 <aside class="menu" id="menu" aria-label="Menú">
   <div class="marca"><span class="logo" aria-hidden="true">B</span><div><b>Administración</b><span>Grupo BMA</span></div></div>
   <nav class="menu-ops" id="menu-ops"></nav>
-  <div class="menu-pie"><span class="quien" id="quien"></span><button class="menu-salir" id="btn-salir" onclick="salir()">Salir</button></div>
 </aside>
 
 <section class="entrar" id="entrar">
@@ -569,6 +564,7 @@ if (typeof module !== 'undefined') module.exports = {leerLibro:leerLibro, calcul
 <script src="egresos.js?v=2"></script>
 <script src="odoo-logica.js?v=11"></script>
 <script src="odoo.js?v=21"></script>
+<script src="cuenta.js?v=1"></script>
 <script>
 var CLAVE = 'bma.reportes.v1';
 var datos = null;        // lo leido de los Excel: {leido, sucursales:{AGS:{archivo,hojas}}}
@@ -1126,15 +1122,23 @@ function abrirSesion(){
       return;
     }
     SESION = r.data;
-    document.getElementById('quien').textContent = SESION.nombre;
+    ponerCuenta();
     document.body.classList.remove('sin-sesion');
     arrancar();
+  });
+}
+// Círculo de la cuenta junto a la marca (30-nov-2026, como el de Google): quién entró y "Cerrar sesión"
+function ponerCuenta(){
+  sb.auth.getSession().then(function(r){
+    var correo = (r.data && r.data.session && r.data.session.user.email) || '', u = correo.split('@')[0];
+    var tipo = SESION.rol === 'admin' ? 'Administrador' : SESION.rol ? SESION.rol.charAt(0).toUpperCase() + SESION.rol.slice(1) : '';
+    Cuenta.poner(document.querySelector('#menu .marca'), {nombre: SESION.nombre || u || 'Cuenta', detalle: [u, tipo].filter(Boolean).join(' · '), salir: salir});
   });
 }
 function salir(){
   sb.auth.signOut().then(function(){
     SESION = null;
-    document.getElementById('quien').textContent = '';
+    Cuenta.quitar();
     document.body.classList.add('sin-sesion');
     document.getElementById('e-correo').focus();
   });

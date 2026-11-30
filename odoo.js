@@ -533,18 +533,17 @@
     var abiertos = st.vari[F.nombre] = st.vari[F.nombre] && typeof st.vari[F.nombre] === 'object' ? st.vari[F.nombre] : {};
     var h = '<div class="ficha-top"><button type="button" class="volver" id="od-volver">‹ ' + esc(L.nombreAlmacen(a.nombre)) + '</button></div>' +
       '<div class="od-fcab">' + imagen(F.fig, 'od-sil-cab') + '<h2>' + esc(F.nombre) + '</h2><span class="num">' + num(F.n) + '</span></div>';
-    h += '<div id="od-lista">' + (F.ordenV.length > 1 ? '<div class="od-modelos">' + F.ordenV.map(function (k) {
+    // (Se probaron puntitos con los colores debajo de cada nombre y se quitaron: distraían, pedido del usuario 30-nov-2026)
+    h += '<div id="od-lista" class="od-desliza">' + (F.ordenV.length > 1 ? '<div class="od-modelos">' + F.ordenV.map(function (k) {
       var ab = !!abiertos[k];
-      // Debajo del nombre, un puntito por cada color que hay (para que el renglón diga algo sin abrirlo)
-      var cols = F.vars[k].lista.filter(function (x) { return x.n > 0; }), MAX = 8;
-      var pts = cols.slice(0, MAX).map(function (x) { return muestra(x.p.color); }).join('') +
-        (cols.length > MAX ? '<small>+' + (cols.length - MAX) + '</small>' : '');
       return '<div class="od-modelo' + (ab ? ' abierto' : '') + '"><button type="button" class="od-modelo-cab" aria-expanded="' + ab + '" data-var="' + esc(k) + '">' +
-        '<span class="od-modelo-txt"><span class="od-modelo-nom">' + esc(k || 'Otros') + '</span>' + (pts ? '<span class="od-modelo-pts">' + pts + '</span>' : '') + '</span>' +
+        '<span class="od-modelo-nom">' + esc(k || 'Otros') + '</span>' +
         '<span class="num">' + num(F.vars[k].n) + '</span>' + ico('flecha') + '</button>' +
         (ab ? colores(F.vars[k]) : '') + '</div>';
     }).join('') + '</div>' : colores(F.vars[F.ordenV[0]])) + '</div>';
+    var antes = $('od-lista') && $('od-lista').classList.contains('od-desliza') ? $('od-lista').scrollTop : 0;
     cont().innerHTML = h;
+    ajustarDesliza(); $('od-lista').scrollTop = antes; // al abrir o cerrar un modelo, la lista se queda donde iba
     $('od-volver').onclick = function () { history.back(); };
     $('od-lista').onclick = function (e) {
       var b = e.target.closest('[data-var]');
@@ -555,6 +554,15 @@
       st.abiertos[m.dataset.prod] = !st.abiertos[m.dataset.prod]; familia(a, por);
     };
   }
+  // Pantalla fija en computadora (pedido del usuario, 30-nov-2026): la lista de modelos mide lo que queda de la ventana
+  // y lleva su propia barra deslizante; en celular y tablet la página se desliza como siempre
+  function ajustarDesliza() {
+    var l = document.querySelector('#od-lista.od-desliza'); if (!l) return;
+    if (innerWidth < 1024) { l.style.maxHeight = ''; return; }
+    var main = l.closest('main'), abajo = main ? parseFloat(getComputedStyle(main).paddingBottom) || 0 : 0;
+    l.style.maxHeight = Math.max(260, innerHeight - (l.getBoundingClientRect().top + window.scrollY) - abajo) + 'px';
+  }
+  addEventListener('resize', ajustarDesliza);
   function muestra(color) {
     var c = L.muestraColor(color);
     var fondo = !c.length ? '' : c.length === 1 ? c[0] : 'linear-gradient(135deg,' + c[0] + ' 50%,' + c[1] + ' 50%)';

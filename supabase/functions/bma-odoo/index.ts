@@ -71,8 +71,14 @@ Deno.serve(async (req) => {
         auth: { persistSession: false },
       });
       const ses = await sb.rpc("bma_sesion");
-      if (ses.error || !ses.data || ses.data.rol !== "admin") return responder({ error: "Solo el admin puede actualizar el inventario de Odoo" }, 403);
-      quien = ses.data.nombre;
+      if (!ses.error && ses.data && ses.data.rol === "admin") quien = ses.data.nombre;
+      else {
+        // También la pestaña Inventario de Logística (30-nov-2026): una cuenta de Logística con ve_existencias
+        const lg = await sb.rpc("inv_sesion");
+        if (lg.error || !lg.data || lg.data.ve_existencias !== true) return responder({ error: "Solo el admin puede actualizar el inventario de Odoo" }, 403);
+        const u = await sb.auth.getUser((req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""));
+        quien = "Logística (" + ((u.data.user && u.data.user.email) || "").split("@")[0] + ")";
+      }
     }
 
     const inicio = new Date().toISOString();

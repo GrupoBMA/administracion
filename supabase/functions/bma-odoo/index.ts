@@ -1,4 +1,5 @@
-// Función de Supabase "bma-odoo": copia de Odoo a Supabase las existencias y los movimientos de inventario.
+// Función de Supabase "bma-odoo": copia de Odoo a Supabase las existencias, los movimientos de inventario
+// y (desde el 2-dic-2026) las facturas de cliente con sus renglones (supabase/sql/2026-12-02-odoo-facturas.sql).
 // Copia del código desplegado (verify_jwt = false: revisa ella misma quién la llama).
 // - La llama el admin con "Actualizar" (su sesión de la app; se revisa con bma_sesion()) o la copia automática de cada
 //   noche (pg_cron manda la clave del Vault en el encabezado x-bma-cron; se revisa con bma_odoo_cron_valido()).
@@ -54,6 +55,55 @@ function odoo() {
     }
   }
   return { leer };
+}
+
+// Facturas y notas de crédito de cliente (account.move), con sus renglones de producto.
+// La primera vez todas; después, las modificadas desde la última copiada (2 días de margen).
+async function copiarFacturas(o: { leer: Function }, admin: any, inicio: string) {
+  const desde = await admin.rpc("bma_odoo_facturas_desde");
+  const dominio: unknown[] = [["move_type", "in", ["out_invoice", "out_refund"]]];
+  if (desde.data) {
+    dominio.push(["write_date", ">=", new Date(Date.parse(desde.data) - 2 * 864e5).toISOString().slice(0, 19).replace("T", " ")]);
+  }
+  const base = ["name", "move_type", "state", "payment_state", "partner_id", "invoice_date", "invoice_date_due",
+    "amount_untaxed", "amount_total", "amount_residual", "currency_id", "company_id", "invoice_user_id",
+    "invoice_origin", "ref", "create_date", "write_date"];
+  let fs: any[];
+  try { fs = await o.leer("account.move", dominio, [...base, "l10n_mx_edi_cfdi_uuid"]); }
+  catch { fs = await o.leer("account.move", dominio, base); }
+
+  // RFC de cada cliente
+  const idsCli = [...new Set(fs.map((f: any) => ident(f.partner_id)).filter((x: any) => x))];
+  const rfc = new Map<number, string>();
+  for (let i = 0; i < idsCli.length; i += 1000) {
+    const ps = await o.leer("res.partner", [["id", "in", idsCli.slice(i, i + 1000)]], ["vat"]);
+    for (const p of ps) if (p.vat) rfc.set(p.id, p.vat);
+  }
+
+  // Renglones de producto
+  const ids = fs.map((f: any) => f.id);
+  const lineas: any[] = [];
+  for (let i = 0; i < ids.length; i += 1000) {
+    const parte = ids.slice(i, i + 1000);
+    const campos = ["move_id", "product_id", "name", "quantity", "price_unit", "price_subtotal"];
+    let ls;
+    try { ls = await o.leer("account.move.line", [["move_id", "in", parte], ["display_type", "=", "product"]], campos); }
+    catch { ls = await o.leer("account.move.line", [["move_id", "in", parte], ["exclude_from_invoice_tab", "=", false]], campos); }
+    for (const l of ls) lineas.push({ id: l.id, factura_id: ident(l.move_id), producto_id: ident(l.product_id),
+      descripcion: l.name || null, cantidad: l.quantity, precio: l.price_unit, subtotal: l.price_subtotal });
+  }
+
+  const facturas = fs.map((f: any) => ({
+    id: f.id, numero: f.name || null, tipo: f.move_type, estado: f.state, estado_pago: f.payment_state || null,
+    cliente_id: ident(f.partner_id), cliente: nombre(f.partner_id), rfc: rfc.get(ident(f.partner_id) as number) || null,
+    fecha: f.invoice_date || null, vence: f.invoice_date_due || null, subtotal: f.amount_untaxed, total: f.amount_total,
+    saldo: f.amount_residual, moneda: nombre(f.currency_id), compania: nombre(f.company_id), vendedor: nombre(f.invoice_user_id),
+    origen: f.invoice_origin || null, referencia: f.ref || null, uuid: f.l10n_mx_edi_cfdi_uuid || null,
+    creado: iso(f.create_date), modificado: iso(f.write_date),
+  }));
+  const g = await admin.rpc("bma_odoo_facturas_guardar", { p: { inicio, facturas, lineas } });
+  if (g.error) throw new Error("No se pudieron guardar las facturas: " + g.error.message);
+  return g.data;
 }
 
 Deno.serve(async (req) => {
@@ -149,7 +199,14 @@ Deno.serve(async (req) => {
       almacenes: almacenes.map((a: any) => ({ codigo: a.code, nombre: a.name })),
     } });
     if (g.error) throw new Error("No se pudo guardar la copia: " + g.error.message);
-    return responder({ ok: true, ...g.data, quien });
+
+    // Facturas de cliente (2-dic-2026). Aparte: si fallan (p. ej. el usuario de Odoo no tiene Contabilidad),
+    // el inventario ya quedó guardado y solo se avisa del error de facturas.
+    let facturas: unknown = null;
+    try { facturas = await copiarFacturas(o, admin, inicio); }
+    catch (e) { facturas = { error: e instanceof Error ? e.message : String(e) }; }
+
+    return responder({ ok: true, ...g.data, facturas, quien });
   } catch (e) {
     // 200 con el error para que la app pueda leer el mensaje
     return responder({ error: e instanceof Error ? e.message : String(e) });

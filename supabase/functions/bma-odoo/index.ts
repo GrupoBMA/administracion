@@ -1,5 +1,6 @@
 // Función de Supabase "bma-odoo": copia de Odoo a Supabase las existencias, los movimientos de inventario
-// y (desde el 2-dic-2026) las facturas de cliente con sus renglones (supabase/sql/2026-12-02-odoo-facturas.sql).
+// y (desde el 2-dic-2026) las facturas de cliente con sus renglones (supabase/sql/2026-12-02-odoo-facturas.sql)
+// y las órdenes de venta con sus renglones (supabase/sql/2026-12-02-odoo-ordenes.sql).
 // Copia del código desplegado (verify_jwt = false: revisa ella misma quién la llama).
 // - La llama el admin con "Actualizar" (su sesión de la app; se revisa con bma_sesion()) o la copia automática de cada
 //   noche (pg_cron manda la clave del Vault en el encabezado x-bma-cron; se revisa con bma_odoo_cron_valido()).
@@ -106,6 +107,53 @@ async function copiarFacturas(o: { leer: Function }, admin: any, inicio: string)
   return g.data;
 }
 
+// Órdenes de venta (sale.order) con sus renglones de producto (2-dic-2026, supabase/sql/2026-12-02-odoo-ordenes.sql).
+// Incluye las que todavía no tienen factura ni entrega. La primera vez todas; después, las modificadas (2 días de margen).
+async function copiarOrdenes(o: { leer: Function }, admin: any, inicio: string, codigoAlm: Map<number, string>) {
+  const desde = await admin.rpc("bma_odoo_ordenes_desde");
+  const dominio: unknown[] = [];
+  if (desde.data) {
+    dominio.push(["write_date", ">=", new Date(Date.parse(desde.data) - 2 * 864e5).toISOString().slice(0, 19).replace("T", " ")]);
+  }
+  const base = ["name", "state", "date_order", "partner_id", "user_id", "team_id", "warehouse_id", "company_id",
+    "amount_untaxed", "amount_total", "invoice_status", "client_order_ref", "create_date", "write_date"];
+  let os: any[];
+  try { os = await o.leer("sale.order", dominio, [...base, "delivery_status"]); }
+  catch { os = await o.leer("sale.order", dominio, base); }
+
+  const ids = os.map((x: any) => x.id);
+  const lineas: any[] = [];
+  for (let i = 0; i < ids.length; i += 1000) {
+    const ls = await o.leer("sale.order.line", [["order_id", "in", ids.slice(i, i + 1000)], ["display_type", "=", false]],
+      ["order_id", "product_id", "name", "product_uom_qty", "qty_delivered", "qty_invoiced", "price_unit", "price_subtotal"]);
+    for (const l of ls) lineas.push({ id: l.id, orden_id: ident(l.order_id), producto_id: ident(l.product_id),
+      descripcion: l.name || null, cantidad: l.product_uom_qty, entregado: l.qty_delivered, facturado: l.qty_invoiced,
+      precio: l.price_unit, subtotal: l.price_subtotal });
+  }
+
+  // Productos de las órdenes (solo se agregan los que la copia todavía no tiene)
+  const idsProd = [...new Set(lineas.map((l) => l.producto_id).filter((x) => x))];
+  const productos: any[] = [];
+  for (let i = 0; i < idsProd.length; i += 1000) {
+    const ps = await o.leer("product.product", [["id", "in", idsProd.slice(i, i + 1000)]],
+      ["display_name", "default_code", "categ_id", "uom_id", "tracking"]);
+    for (const p of ps) productos.push({ id: p.id, nombre: p.display_name, codigo: p.default_code || null,
+      categoria: nombre(p.categ_id), unidad: nombre(p.uom_id), seguimiento: p.tracking });
+  }
+
+  const ordenes = os.map((x: any) => ({
+    id: x.id, numero: x.name || null, estado: x.state, fecha: iso(x.date_order),
+    cliente_id: ident(x.partner_id), cliente: nombre(x.partner_id), vendedor: nombre(x.user_id), equipo: nombre(x.team_id),
+    almacen: x.warehouse_id ? codigoAlm.get(x.warehouse_id[0]) || nombre(x.warehouse_id) : null, compania: nombre(x.company_id),
+    subtotal: x.amount_untaxed, total: x.amount_total, estado_factura: x.invoice_status || null,
+    estado_entrega: x.delivery_status || null, referencia: x.client_order_ref || null,
+    creado: iso(x.create_date), modificado: iso(x.write_date),
+  }));
+  const g = await admin.rpc("bma_odoo_ordenes_guardar", { p: { inicio, ordenes, lineas, productos } });
+  if (g.error) throw new Error("No se pudieron guardar las órdenes: " + g.error.message);
+  return g.data;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -206,7 +254,12 @@ Deno.serve(async (req) => {
     try { facturas = await copiarFacturas(o, admin, inicio); }
     catch (e) { facturas = { error: e instanceof Error ? e.message : String(e) }; }
 
-    return responder({ ok: true, ...g.data, facturas, quien });
+    // Órdenes de venta (2-dic-2026). También aparte: si el usuario de Odoo no tiene Ventas, solo se avisa.
+    let ordenes: unknown = null;
+    try { ordenes = await copiarOrdenes(o, admin, inicio, codigoAlm); }
+    catch (e) { ordenes = { error: e instanceof Error ? e.message : String(e) }; }
+
+    return responder({ ok: true, ...g.data, facturas, ordenes, quien });
   } catch (e) {
     // 200 con el error para que la app pueda leer el mensaje
     return responder({ error: e instanceof Error ? e.message : String(e) });

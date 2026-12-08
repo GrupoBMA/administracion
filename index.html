@@ -64,6 +64,11 @@ body.sin-sesion .menu{display:none}
 @media(hover:hover){.m-op:not(.on):hover{background:var(--surface2);color:var(--text)}}
 /* Círculo de la cuenta (cuenta.js, 30-nov-2026): a la derecha de la marca; reemplaza a "Salir" */
 .marca .cta-btn{margin-left:auto}
+/* 8-dic-2026 (pedido del usuario, igual que Logística y Catálogo): el círculo va hasta la derecha, con el nombre a su izquierda */
+.cuenta-der{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:18px 28px 0}
+.cuenta-nom{font-size:14px;font-weight:500;color:var(--text2);white-space:nowrap}
+body.sin-sesion .cuenta-der{display:none}
+body:not(.sin-sesion) main{padding-top:8px}
 .drive-barra{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-bottom:16px}
 .leido{font-size:13px;color:var(--text2)}
 .icono{width:32px;height:32px;border:none;background:none;border-radius:8px;display:grid;place-items:center;color:var(--text2);transition:background .15s}
@@ -177,7 +182,10 @@ body:not(.sin-sesion) .entrar{display:none}
   .m-op{width:auto;flex:none;white-space:nowrap;min-height:40px;padding:6px 14px;gap:7px}
   .m-ico{display:none}
   main{padding:20px 16px 96px}
+  body:not(.sin-sesion) main{padding-top:20px}
+  .menu .cuenta-der{padding:0 4px 10px;flex:none}
 }
+@media(max-width:520px){.cuenta-nom{display:none}}
 @media(max-width:640px){
   .detalle{grid-template-columns:1fr;gap:18px}
   .totales{gap:18px}
@@ -204,6 +212,7 @@ body:not(.sin-sesion) .entrar{display:none}
   <div class="error" id="error-entrar" role="status" hidden></div>
 </section>
 
+<div class="cuenta-der" id="cuenta-der"><span class="cuenta-nom" id="cuenta-nom"></span></div>
 <main>
   <div class="drive-barra" id="drive-barra" hidden>
     <span class="leido" id="leido"></span>
@@ -1127,12 +1136,22 @@ function abrirSesion(){
     arrancar();
   });
 }
-// Círculo de la cuenta junto a la marca (30-nov-2026, como el de Google): quién entró y "Cerrar sesión"
+// Círculo de la cuenta (30-nov-2026, como el de Google): quién entró y "Cerrar sesión".
+// Desde el 8-dic-2026 va hasta la derecha con el nombre a su izquierda; en celular y tablet, dentro de la fila del menú
+function lugarCuenta(){
+  var c = document.getElementById('cuenta-der'), chico = matchMedia('(max-width:1023px)').matches;
+  if(chico){ var m = document.getElementById('menu'); if(c.parentNode !== m) m.insertBefore(c, document.getElementById('menu-ops')); }
+  else if(c.parentNode !== document.body) document.body.insertBefore(c, document.querySelector('main'));
+}
+matchMedia('(max-width:1023px)').addEventListener('change', lugarCuenta);
 function ponerCuenta(){
   sb.auth.getSession().then(function(r){
     var correo = (r.data && r.data.session && r.data.session.user.email) || '', u = correo.split('@')[0];
     var tipo = SESION.rol === 'admin' ? 'Administrador' : SESION.rol ? SESION.rol.charAt(0).toUpperCase() + SESION.rol.slice(1) : '';
-    Cuenta.poner(document.querySelector('#menu .marca'), {nombre: SESION.nombre || u || 'Cuenta', detalle: [u, tipo].filter(Boolean).join(' · '), salir: salir});
+    var nombre = SESION.nombre || u || 'Cuenta';
+    document.getElementById('cuenta-nom').textContent = nombre;
+    lugarCuenta();
+    Cuenta.poner(document.getElementById('cuenta-der'), {nombre: nombre, detalle: [u, tipo].filter(Boolean).join(' · '), salir: salir});
   });
 }
 function salir(){

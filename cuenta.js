@@ -1,8 +1,10 @@
 /* Círculo de la cuenta, como el de Google (pedido del usuario, 30-nov-2026; igual en Logística y Administración).
    Junto al logo va un círculo con la inicial de la cuenta; al picarlo se abre una tarjeta con el nombre, qué tipo de
-   cuenta es y "Cerrar sesión". Reemplaza al botón "Salir". Si se cambia, copiar este archivo igual en las dos apps.
+   cuenta es y "Cerrar sesión". Reemplaza al botón "Salir". Si se cambia, copiar este archivo igual en las tres apps (Catálogo también).
    Uso: Cuenta.poner(contenedor, {nombre, detalle, salir, opciones}) · Cuenta.quitar()
-   opciones (30-nov-2026, para "Ver como"): [{texto, accion}], botones arriba de "Cerrar sesión". */
+   opciones (30-nov-2026, para "Ver como"): [{texto, accion}], botones arriba de "Cerrar sesión".
+   apps (8-dic-2026, pedido del usuario): [{texto, url}], botones para pasar a otra app de Grupo BMA (p. ej. Catálogo ⇄
+   Logística). Cada app guarda su propia sesión: la primera vez pide entrar con la cuenta de esa app. */
 (function(){
   var COLORES = ['#3b6fd8', '#2f9b74', '#c2642c', '#8a5cc7', '#c0477a', '#4b8a9e'];
   var css = '' +
@@ -17,7 +19,7 @@
     '.cta-pop .cta-grande{width:56px;height:56px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:600}' +
     '.cta-pop b{display:block;font-size:16px;font-weight:600;line-height:22px}' +
     '.cta-pop small{display:block;margin-top:2px;font-size:13px;color:var(--muted,var(--text2,#777))}' +
-    '.cta-pop .cta-salir{width:100%;margin-top:16px;height:42px;border:0;border-radius:12px;background:var(--raised,var(--surface2,#efefef));color:var(--text,#111);font:inherit;font-size:15px;font-weight:500;cursor:pointer}' +
+    '.cta-pop .cta-salir{text-align:center;width:100%;margin-top:16px;height:42px;border:0;border-radius:12px;background:var(--raised,var(--surface2,#efefef));color:var(--text,#111);font:inherit;font-size:15px;font-weight:500;cursor:pointer}' +
     '@media (hover:hover){.cta-pop .cta-salir:hover{background:var(--active,var(--surface2,#e6e6e6))}}' +
     '.cta-pop .cta-salir:active{transform:scale(.98)}' +
     '.cta-pop .cta-ops{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border,rgba(0,0,0,.08))}' +
@@ -28,7 +30,13 @@
     '.cta-pop .cta-lista[hidden]{display:none}' +
     '.cta-pop .cta-op{width:100%;height:40px;border:0;border-radius:12px;background:transparent;color:var(--text,#111);font:inherit;font-size:15px;text-align:left;padding:0 12px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--border,rgba(0,0,0,.1))}' +
     '@media (hover:hover){.cta-pop .cta-op:hover{background:var(--raised,var(--surface2,#efefef))}}' +
-    '.cta-pop .cta-ops + .cta-salir{margin-top:10px}';
+    '.cta-pop .cta-ops + .cta-salir{margin-top:10px}' +
+    '.cta-pop .cta-apps{display:flex;flex-direction:column;gap:6px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border,rgba(0,0,0,.08))}' +
+    '.cta-pop .cta-app{display:flex;align-items:center;justify-content:space-between;height:42px;padding:0 12px;border-radius:12px;color:var(--text,#111);font-size:15px;font-weight:500;text-decoration:none;box-shadow:inset 0 0 0 1px var(--border,rgba(0,0,0,.1))}' +
+    '@media (hover:hover){.cta-pop .cta-app:hover{background:var(--raised,var(--surface2,#efefef))}}' +
+    '.cta-pop .cta-app:active{transform:scale(.98)}' +
+    '.cta-pop .cta-apps + .cta-ops{margin-top:10px;padding-top:0;border-top:0}' +
+    '.cta-pop .cta-apps + .cta-salir,.cta-pop .cta-ops + .cta-salir{margin-top:10px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var btn = null, pop = null;
@@ -63,6 +71,9 @@
     pop.innerHTML = '<div class="cta-grande" style="background:' + c + '">' + esc(ini) + '</div><b>' + esc(o.nombre) + '</b>' +
       (o.detalle ? '<small>' + esc(o.detalle) + '</small>' : '') +
       // Con título, las opciones se esconden detrás de un botón que las despliega (pedido del usuario, 30-nov-2026)
+      (o.apps && o.apps.length ? '<div class="cta-apps">' + o.apps.map(function(a){
+        return '<a class="cta-app" href="' + esc(a.url) + '">' + esc(a.texto) +
+          '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3l4 4-4 4"/></svg></a>' }).join('') + '</div>' : '') +
       (o.opciones && o.opciones.length ? '<div class="cta-ops">' +
         (o.opcionesTitulo ? '<button type="button" class="cta-abrir" aria-expanded="false">' + esc(o.opcionesTitulo) +
           '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 5.5 3.5 3.5 3.5-3.5"/></svg></button>' : '') +

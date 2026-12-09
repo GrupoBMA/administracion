@@ -361,7 +361,10 @@
     var s = L.serie(lote);
     var nombre = panelProd ? panelProd.titulo + (panelProd.color ? ' · ' + panelProd.color : '') : (r ? nombreProducto(r) : '');
     var crudo = r ? r.producto || (r.movimientos && r.movimientos.length ? r.movimientos[0].producto : '') || '' : '';
-    return '<div class="od-s-cab">' + imagen(version(L.figura(panelProd ? panelProd.familia : '', crudo || nombre), crudo || nombre), 'od-sil-ficha', colorDe(panelProd && panelProd.color ? panelProd.color : crudo || nombre)) +
+    // Para el dibujo, el producto de hoy (el último movimiento): el primero puede ser el chasis antes de armarlo
+    // ("CHASIS ESPECIAL - DR300 - SIN HID"), 9-dic-2026
+    var hoy = (r && r.movimientos && r.movimientos.length ? r.movimientos[r.movimientos.length - 1].producto : '') || crudo || nombre;
+    return '<div class="od-s-cab">' + imagen(version(L.figura(panelProd ? panelProd.familia : '', hoy), hoy), 'od-sil-ficha', colorDe(panelProd && panelProd.color ? panelProd.color : hoy)) +
       '<h2 id="od-p-tit" class="num">' + esc((r && r.folio) || L.serieCorta(s.serie)) + '</h2>' +
       (nombre ? '<p class="od-s-prod">' + esc(nombre) + '</p>' : '') + '</div>' + (r ? info(lote, r) : '');
   }

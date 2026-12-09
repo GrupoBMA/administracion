@@ -248,7 +248,7 @@
     var t = sinAcentos(texto);
     if(/cabina cerrada|\bcc ?300/.test(t)) return 'motocarroCerrada';
     var cab = /con cabina|\bplus\b|\/cab\b|\d+cab\b/.test(t) && !/sin cabina/.test(t);
-    var hid = /hidraulic|\bhidr?\b|\/hid/.test(t) && !/sin hidr/.test(t);
+    var hid = /hidraulic|\bhidr?\b|\/hid/.test(t) && !/sin hid/.test(t);
     var dr = /doble rodado|doble eje|\bdr ?3|\b(mc ?|motocarro |dr)?3[05]0\b/.test(t);
     return 'motocarro' + (cab ? 'Cab' : '') + (hid ? 'Hid' : '') + (dr ? 'DR' : '');
   }

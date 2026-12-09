@@ -204,6 +204,9 @@
   })();
   // color (opcional, 8-dic-2026, pedido del usuario): el dibujo va del color del vehículo; 'gris' = no se sabe el color
   var n = 0;
+  // Contorno más grueso donde el de siempre casi no se ve (9-dic-2026, pedido del usuario: el mototaxi amarillo se veía
+  // sin contorno; así queda como la línea de los motocarros)
+  var GRUESO = {mototaxi: 1.7};
   // Sin color (no se sabe o no aplica) va en gris: todos los dibujos llevan contorno negro y fondo azul claro
   // (9-dic-2026, pedido del usuario: "a los que no son motocarros el diseño se queda igual, solo la línea de contorno")
   function imagen(fig, clase, color){
@@ -228,7 +231,7 @@
     {
       n++;
       c = '<defs><mask id="silm' + n + '" maskUnits="userSpaceOnUse" x="-4" y="-4" width="72" height="48"><g class="sil-mk">' + c + '</g></mask>' +
-        '<filter id="silo' + n + '" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius=".8" result="d"/>' +
+        '<filter id="silo' + n + '" x="-10%" y="-10%" width="120%" height="120%"><feMorphology in="SourceAlpha" operator="dilate" radius="' + (GRUESO[fig] || .8) + '" result="d"/>' +
         '<feFlood flood-color="#000"/><feComposite in2="d" operator="in" result="l"/><feMerge><feMergeNode in="l"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>' +
         '<g filter="url(#silo' + n + ')"><rect x="-4" y="-4" width="72" height="48" fill="currentColor" mask="url(#silm' + n + ')"/></g>' +
         // Doble rodado: el caucho de la llanta de atrás, relleno de negro (9-dic-2026, pedido del usuario)

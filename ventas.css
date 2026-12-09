@@ -429,3 +429,13 @@ mark{background:var(--acento-bg);color:var(--acento);border-radius:4px;padding:0
 .od-modelo .od-color{padding-left:28px}
 /* Pantalla fija en computadora: la lista lleva su propia barra (alto en ajustarDesliza() de odoo.js) */
 @media(min-width:1024px){ .od-desliza{max-width:560px;overflow-y:auto;overscroll-behavior:contain;border-radius:18px} main:has(.od-desliza){padding-bottom:24px} }
+/* Dibujos de los vehículos (siluetas.js, el mismo archivo que en Logística; 9-dic-2026, pedido del usuario): del color
+   del producto o gris si no se sabe, con contorno negro, en su casilla azul clara. Los motocarros usan iconos/motocarros */
+.sil-c{--hueco:color-mix(in srgb,var(--acento) 11%,var(--surface));display:grid;place-items:center;flex:none;background:var(--hueco);aspect-ratio:64/40}
+.sil{width:80%;height:auto;fill:currentColor}
+.sil.nuevo{width:100%}
+.sil .h{fill:var(--hueco)}
+.sil-c.con-color{color:var(--c)}
+.sil-c.sin-color{color:#a3a5a1}
+.sil-mk{color:#fff;fill:#fff;--hueco:#000}
+@media(prefers-color-scheme:dark){.sil-c.sin-color{color:#c9cbc7}}

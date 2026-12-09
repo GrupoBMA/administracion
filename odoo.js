@@ -155,9 +155,13 @@
       '<path d="M12 12.4l20 7.4 20-7.4M32 19.8V38M21.6 8.6l20 7.4" fill="none" stroke="var(--hueco)" stroke-width="1.6" stroke-linejoin="round"/>'
   };
   // Silueta en su casilla de color (clase: od-sil-tile, od-sil-cab, od-sil-ficha, od-sil-fila)
-  function imagen(fig, clase) {
+  // color (9-dic-2026, pedido del usuario): del color que dice el producto, o gris si no se sabe o no aplica. Con contorno
+  // negro y los dibujos nuevos de los motocarros, iguales en Logística y Administración (siluetas.js)
+  function imagen(fig, clase, color) {
+    if (window.Siluetas) return Siluetas.imagen(fig, clase, color);
     return '<span class="od-sil-c ' + clase + '"><svg class="od-sil" viewBox="0 0 64 40" aria-hidden="true">' + (SIL[fig] || SIL.caja) + '</svg></span>';
   }
+  function colorDe(t) { return L.muestraColor(t || '')[0] || null; }
   // Ícono en su casilla de color (tono: entra, venta, neutro o alerta)
   function icoC(k, tono, extra) { return '<span class="od-icc tono-' + (tono || 'neutro') + (extra ? ' ' + extra : '') + '">' + ico(k) + '</span>'; }
   var ICO_CLASE = {vehiculos: 'moto', pasto: 'pasto', otros: 'caja'};
@@ -271,7 +275,7 @@
       if (!rs.length) { el.innerHTML = '<div class="od-nada">' + icoC('buscar', 'neutro') + '<b>No hay ninguna serie con “' + esc(st.q) + '”</b></div>'; return; }
       el.innerHTML = '<div class="renglones">' + rs.slice(0, 30).map(function (r, i) {
         var s = L.serie(r.lote), ahora = dondeEsta(r);
-        return '<button type="button" class="renglon od-fila" data-i="' + i + '">' + imagen(L.figura('', r.producto || ''), 'od-sil-fila') +
+        return '<button type="button" class="renglon od-fila" data-i="' + i + '">' + imagen(L.figura('', r.producto || ''), 'od-sil-fila', colorDe(r.producto)) +
           '<span class="od-fila-txt"><b class="num">' + resaltar(r.folio || L.serieCorta(s.serie), st.q) + '</b><small>' + esc(nombreProducto(r)) + '</small></span>' +
           '<span class="od-fila-der' + (ahora.tono === 'alerta' ? ' od-alerta' : '') + '">' + esc(ahora.corto) + '</span>' + ico('flecha') + '</button>';
       }).join('') + '</div>' + (rs.length > 30 ? '<p class="mas-res">Y ' + (rs.length - 30) + ' más. Escribe más números de la serie.</p>' : '');
@@ -355,7 +359,7 @@
     var s = L.serie(lote);
     var nombre = panelProd ? panelProd.titulo + (panelProd.color ? ' · ' + panelProd.color : '') : (r ? nombreProducto(r) : '');
     var crudo = r ? r.producto || (r.movimientos && r.movimientos.length ? r.movimientos[0].producto : '') || '' : '';
-    return '<div class="od-s-cab">' + imagen(L.figura(panelProd ? panelProd.familia : '', crudo || nombre), 'od-sil-ficha') +
+    return '<div class="od-s-cab">' + imagen(L.figura(panelProd ? panelProd.familia : '', crudo || nombre), 'od-sil-ficha', colorDe(panelProd && panelProd.color ? panelProd.color : crudo || nombre)) +
       '<h2 id="od-p-tit" class="num">' + esc((r && r.folio) || L.serieCorta(s.serie)) + '</h2>' +
       (nombre ? '<p class="od-s-prod">' + esc(nombre) + '</p>' : '') + '</div>' + (r ? info(lote, r) : '');
   }

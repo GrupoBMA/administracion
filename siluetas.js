@@ -239,9 +239,52 @@
     }
     return '<span class="sil-c' + (clase ? ' ' + clase : '') + '"' + est + '><svg class="sil" viewBox="0 0 64 40" aria-hidden="true">' + c + '</svg></span>';
   }
-  // El dibujo sin color ni contorno, para la imagen de WhatsApp de Showrooms (se pinta en un canvas)
+  // El dibujo sin color ni contorno
   function plano(fig){ return SIL[fig] || SIL.caja }
+  // Qué versión de motocarro dice un texto (9-dic-2026, pedido del usuario: "si dice un MC 150 sin cabina, el motocarro
+  // sin cabina"). Sirve con los nombres de Odoo ("[DR300-CS2/CON-AZ] … 300 CC … DOBLE RODADO … CON CABINA") y con lo
+  // que escriben las sucursales ("MC 300 con hidráulico"). El 300 que no es de cabina cerrada y el 350 son doble rodado.
+  function versionMotocarro(texto){
+    var t = sinAcentos(texto);
+    if(/cabina cerrada|\bcc ?300/.test(t)) return 'motocarroCerrada';
+    var cab = /con cabina|\bplus\b|\/cab\b|\d+cab\b/.test(t) && !/sin cabina/.test(t);
+    var hid = /hidraulic|\bhidr?\b|\/hid/.test(t) && !/sin hidr/.test(t);
+    var dr = /doble rodado|doble eje|\bdr ?3|\b(mc ?|motocarro |dr)?3[05]0\b/.test(t);
+    return 'motocarro' + (cab ? 'Cab' : '') + (hid ? 'Hid' : '') + (dr ? 'DR' : '');
+  }
+  // La figura de un texto, con la versión si es motocarro
+  function figuraDe(texto){ var f = figura(texto); return f === 'motocarro' ? versionMotocarro(texto) : f }
+  // Color de uno o varios pedidos de showroom: si todo lo que piden es de un solo color, ese; si no, nada (gris)
+  function colorPedidos(l){
+    var cs = {};
+    l.forEach(function(p){
+      var pc = p.pide_colores || [];
+      if(pc.length) pc.forEach(function(x){ cs[colorDe(x.color) || '?'] = 1 });
+      else { var c = muestraColor(p.texto); cs[c.length === 1 ? c[0] : '?'] = 1 }
+    });
+    var k = Object.keys(cs);
+    return k.length === 1 && k[0] !== '?' ? k[0] : null;
+  }
+  // El dibujo como SVG suelto, con las imágenes de los motocarros adentro, para pintarlo en un canvas (imagen de WhatsApp)
+  var datos = {};
+  function enDatos(url){
+    if(!datos[url]) datos[url] = fetch(url).then(function(r){ return r.blob() }).then(function(b){
+      return new Promise(function(res){ var fr = new FileReader(); fr.onload = function(){ res(fr.result) }; fr.readAsDataURL(b) });
+    });
+    return datos[url];
+  }
+  function svgSuelto(fig, color){
+    var h = imagen(fig, null, color), m = /<span[^>]*?(?:--c:([^;"]+))?"?>\s*<svg[^>]*>([\s\S]*)<\/svg>/.exec(h);
+    var pinta = /sin-color/.test(h) ? '#a3a5a1' : (/--c:([^;"]+)/.exec(h) || [0, '#a3a5a1'])[1];
+    var cuerpo = m ? m[2] : '', urls = cuerpo.match(/href="[^"]+"/g) || [];
+    return Promise.all(urls.map(function(u){ return enDatos(u.slice(6, -1)) })).then(function(ds){
+      urls.forEach(function(u, i){ cuerpo = cuerpo.replace(u, 'href="' + ds[i] + '"') });
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 40" width="320" height="200" color="' + pinta + '">' +
+        '<style>.h{fill:#000}.sil-mk{fill:#fff;color:#fff}</style>' + cuerpo.replace(/var\(--hueco\)/g, '#000') + '</svg>';
+    });
+  }
   // El primer color que dice un texto ("UTV 150 Azul"), o nada
   function colorDe(texto){ return muestraColor(texto)[0] || null }
-  window.Siluetas = {imagen: imagen, figura: figura, muestraColor: muestraColor, plano: plano, colorDe: colorDe};
+  window.Siluetas = {imagen: imagen, figura: figura, muestraColor: muestraColor, plano: plano, colorDe: colorDe,
+    versionMotocarro: versionMotocarro, figuraDe: figuraDe, colorPedidos: colorPedidos, svgSuelto: svgSuelto};
 })();

@@ -162,6 +162,8 @@
     return '<span class="od-sil-c ' + clase + '"><svg class="od-sil" viewBox="0 0 64 40" aria-hidden="true">' + (SIL[fig] || SIL.caja) + '</svg></span>';
   }
   function colorDe(t) { return L.muestraColor(t || '')[0] || null; }
+  // Con el nombre del producto, el motocarro de su versión (sin cabina, con cabina, cabina cerrada, hidráulico, doble rodado)
+  function version(fig, t) { return fig === 'motocarro' && window.Siluetas ? Siluetas.versionMotocarro(t || '') : fig; }
   // Ícono en su casilla de color (tono: entra, venta, neutro o alerta)
   function icoC(k, tono, extra) { return '<span class="od-icc tono-' + (tono || 'neutro') + (extra ? ' ' + extra : '') + '">' + ico(k) + '</span>'; }
   var ICO_CLASE = {vehiculos: 'moto', pasto: 'pasto', otros: 'caja'};
@@ -275,7 +277,7 @@
       if (!rs.length) { el.innerHTML = '<div class="od-nada">' + icoC('buscar', 'neutro') + '<b>No hay ninguna serie con “' + esc(st.q) + '”</b></div>'; return; }
       el.innerHTML = '<div class="renglones">' + rs.slice(0, 30).map(function (r, i) {
         var s = L.serie(r.lote), ahora = dondeEsta(r);
-        return '<button type="button" class="renglon od-fila" data-i="' + i + '">' + imagen(L.figura('', r.producto || ''), 'od-sil-fila', colorDe(r.producto)) +
+        return '<button type="button" class="renglon od-fila" data-i="' + i + '">' + imagen(version(L.figura('', r.producto || ''), r.producto), 'od-sil-fila', colorDe(r.producto)) +
           '<span class="od-fila-txt"><b class="num">' + resaltar(r.folio || L.serieCorta(s.serie), st.q) + '</b><small>' + esc(nombreProducto(r)) + '</small></span>' +
           '<span class="od-fila-der' + (ahora.tono === 'alerta' ? ' od-alerta' : '') + '">' + esc(ahora.corto) + '</span>' + ico('flecha') + '</button>';
       }).join('') + '</div>' + (rs.length > 30 ? '<p class="mas-res">Y ' + (rs.length - 30) + ' más. Escribe más números de la serie.</p>' : '');
@@ -359,7 +361,7 @@
     var s = L.serie(lote);
     var nombre = panelProd ? panelProd.titulo + (panelProd.color ? ' · ' + panelProd.color : '') : (r ? nombreProducto(r) : '');
     var crudo = r ? r.producto || (r.movimientos && r.movimientos.length ? r.movimientos[0].producto : '') || '' : '';
-    return '<div class="od-s-cab">' + imagen(L.figura(panelProd ? panelProd.familia : '', crudo || nombre), 'od-sil-ficha', colorDe(panelProd && panelProd.color ? panelProd.color : crudo || nombre)) +
+    return '<div class="od-s-cab">' + imagen(version(L.figura(panelProd ? panelProd.familia : '', crudo || nombre), crudo || nombre), 'od-sil-ficha', colorDe(panelProd && panelProd.color ? panelProd.color : crudo || nombre)) +
       '<h2 id="od-p-tit" class="num">' + esc((r && r.folio) || L.serieCorta(s.serie)) + '</h2>' +
       (nombre ? '<p class="od-s-prod">' + esc(nombre) + '</p>' : '') + '</div>' + (r ? info(lote, r) : '');
   }
@@ -427,9 +429,12 @@
       var h = barra({buscar: true, dia: true}) + '<div id="od-res" hidden></div><div id="od-cuerpo">';
       if (!resumen.almacenes.length) h += '<p class="vacio">Todavía no hay copia de Odoo. Dale Actualizar.</p>';
       h += antesDeLaCopia();
-      h += '<div class="od-casillas">' + resumen.almacenes.map(casilla).join('') + '</div></div>';
+      // Sucursales arriba y bodegas abajo, cada una con su título (pedido del usuario, 30-nov-2026; igual en Logística)
+      var grupo = function (tit, l) { return l.length ? '<h3 class="od-sec">' + tit + '</h3><div class="od-casillas">' + l.map(casilla).join('') + '</div>' : ''; };
+      h += grupo('Sucursales', resumen.almacenes.filter(function (a) { return !a.bodega; })) +
+        grupo('Bodegas', resumen.almacenes.filter(function (a) { return a.bodega; })) + '</div>';
       cont().innerHTML = h; enganchar();
-      cont().querySelector('.od-casillas').onclick = function (e) {
+      $('od-cuerpo').onclick = function (e) {
         var b = e.target.closest('[data-alm]'); if (!b) return;
         st.alm = b.dataset.alm; st.fam = null; st.clase = 'vehiculos'; st.abiertos = {};
         try { history.pushState({op: st.op, odAlm: st.alm}, ''); } catch (x) {}

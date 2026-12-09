@@ -196,6 +196,8 @@
   // negro). Desde el 9-dic-2026 en todas las apps (Logística y Administración).
   var NUEVOS = {motocarro: 'sin', motocarroDR: 'sinDR', motocarroHid: 'sinHid', motocarroHidDR: 'sinHidDR',
     motocarroCab: 'cab', motocarroCabDR: 'cabDR', motocarroCabHid: 'cabHid', motocarroCabHidDR: 'cabHidDR', motocarroCerrada: 'cer'};
+  // Versión de los dibujos: cambiarla cada vez que cambie un .png, para que el navegador no use el viejo (9-dic-2026)
+  var VER = '20261209b';
   var DIR = (function(){
     var s = document.currentScript && document.currentScript.src;
     return (s ? s.replace(/[^\/]*$/, '') : '') + 'iconos/motocarros/';
@@ -217,8 +219,8 @@
       n++;
       var f = DIR + NUEVOS[fig];
       return '<span class="sil-c ' + clase + '"' + est + '><svg class="sil nuevo" viewBox="0 0 64 40" aria-hidden="true">' +
-        '<defs><mask id="silm' + n + '" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="40"><image href="' + f + '-relleno.png" width="64" height="40"/></mask></defs>' +
-        '<rect width="64" height="40" fill="currentColor" mask="url(#silm' + n + ')"/><image href="' + f + '-linea.png" width="64" height="40"/></svg></span>';
+        '<defs><mask id="silm' + n + '" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="40"><image href="' + f + '-relleno.png?v=' + VER + '" width="64" height="40"/></mask></defs>' +
+        '<rect width="64" height="40" fill="currentColor" mask="url(#silm' + n + ')"/><image href="' + f + '-linea.png?v=' + VER + '" width="64" height="40"/></svg></span>';
     }
     var c = SIL[fig] || SIL.caja;
     // Con color, contorno negro (8-dic-2026, pedido del usuario: "el grueso"): una máscara con lo que se ve del dibujo

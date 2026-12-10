@@ -350,9 +350,11 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { p.classList.add('abierta'); p.querySelector('.volver').focus({preventScroll: true}); }); });
     if (datos) return;
     var listo = resumen ? Promise.resolve() : cargarResumen();
-    listo.then(function () { return UI.llamar('bma_odoo_serie', {p_q: L.serie(lote).serie}); }).then(function (rs) {
+    // Se busca la serie completa y solo se acepta la exacta: hay series con "/" en su nombre ("MATV50/CON-BL-SINNS")
+    // y al cortarlas en la "/" se abría la ficha de otro vehículo (10-dic-2026)
+    listo.then(function () { return UI.llamar('bma_odoo_serie', {p_q: lote}); }).then(function (rs) {
       if (panelLote !== lote) return;
-      var r = rs.filter(function (x) { return x.lote === lote; })[0] || rs[0];
+      var r = rs.filter(function (x) { return x.lote === lote; })[0];
       cuerpo.innerHTML = r ? cabSerie(lote, r) + recorrido(r) : cabSerie(lote) + '<p class="vacio">No se encontró esta serie.</p>';
       $('od-info-btn').hidden = !r;
     }).catch(function () {});

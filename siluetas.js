@@ -197,7 +197,7 @@
   var NUEVOS = {motocarro: 'sin', motocarroDR: 'sinDR', motocarroHid: 'sinHid', motocarroHidDR: 'sinHidDR',
     motocarroCab: 'cab', motocarroCabDR: 'cabDR', motocarroCabHid: 'cabHid', motocarroCabHidDR: 'cabHidDR', motocarroCerrada: 'cer'};
   // Versión de los dibujos: cambiarla cada vez que cambie un .png, para que el navegador no use el viejo (9-dic-2026)
-  var VER = '20261209b';
+  var VER = '20261211';
   var DIR = (function(){
     var s = document.currentScript && document.currentScript.src;
     return (s ? s.replace(/[^\/]*$/, '') : '') + 'iconos/motocarros/';

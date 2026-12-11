@@ -72,7 +72,7 @@
   var COLORES = {azul: '#2F6FD6', rojo: '#D33A2C', roja: '#D33A2C', verde: '#3E8E4E', negro: '#232323', negra: '#232323', blanco: '#F4F4F0', blanca: '#F4F4F0',
     amarillo: '#F2C230', naranja: '#F07F1A', rosa: '#E86AA6', morado: '#7D4FC4', gris: '#8D8F8A', plata: '#C0C3C7', plateado: '#C0C3C7',
     cafe: '#7A5233', dorado: '#C9A13B', camu: '#6E6B45', camuflaje: '#6E6B45', maple: '#C9A06A', arena: '#D6C29B', vino: '#7B1F33',
-    turquesa: '#2AB3B1', lila: '#B79BE0', celeste: '#7EC3EE', beige: '#D9C7A3', guinda: '#7B1F33'};
+    turquesa: '#2AB3B1', lila: '#B79BE0', celeste: '#7EC3EE', beige: '#D9C7A3', guinda: '#7B1F33', tinto: '#7B1F33'};
   function muestraColor(color) {
     var r = [];
     sinAcentos(color).split(/[^a-z]+/).forEach(function (w) { if (COLORES[w] && r.indexOf(COLORES[w]) < 0 && r.length < 2) r.push(COLORES[w]); });

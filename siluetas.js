@@ -186,6 +186,11 @@
     return r;
   }
   // Qué tan clara es un color (0 negro, 1 blanco), para marcarle orilla a los muy claros y a los muy oscuros
+  function apagar(hex){
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim()); if(!m) return hex;
+    var v = parseInt(m[1], 16), c = [v >> 16 & 255, v >> 8 & 255, v & 255].map(function(x){ return Math.round(x * .65 + 150 * .35) });
+    return '#' + c.map(function(x){ return ('0' + x.toString(16)).slice(-2) }).join('');
+  }
   function luz(hex){
     var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if(!m) return .5;
     var n = parseInt(m[1], 16);
@@ -197,7 +202,7 @@
   var NUEVOS = {motocarro: 'sin', motocarroDR: 'sinDR', motocarroHid: 'sinHid', motocarroHidDR: 'sinHidDR',
     motocarroCab: 'cab', motocarroCabDR: 'cabDR', motocarroCabHid: 'cabHid', motocarroCabHidDR: 'cabHidDR', motocarroCerrada: 'cer'};
   // Versión de los dibujos: cambiarla cada vez que cambie un .png, para que el navegador no use el viejo (9-dic-2026)
-  var VER = '20261211';
+  var VER = '20261211b';
   var DIR = (function(){
     var s = document.currentScript && document.currentScript.src;
     return (s ? s.replace(/[^\/]*$/, '') : '') + 'iconos/motocarros/';
@@ -216,7 +221,9 @@
       var l = color==='gris' ? .5 : luz(color);
       clase = (clase ? clase + ' ' : '') + (color==='gris' ? 'sin-color' : 'con-color' + (l > .8 ? ' claro' : l < .2 ? ' oscuro' : ''));
       // Un vehículo negro se pinta gris oscuro, para que se distingan los detalles y el contorno (9-dic-2026, pedido del usuario)
-      if(color!=='gris') est = ' style="--c:' + (l < .2 ? '#4a4c50' : color) + '"';
+      // Colores apagados (11-dic-2026, pedido del usuario: el azul, el rojo y el tinto saturaban y no se notaba el dibujo):
+      // 65% del color y 35% de gris. El blanco y los muy claros, y el negro, se quedan como estaban
+      if(color!=='gris') est = ' style="--c:' + (l < .2 ? '#4a4c50' : l > .8 ? color : apagar(color)) + '"';
     }
     if(NUEVOS[fig]){
       n++;
